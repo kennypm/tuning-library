@@ -102,16 +102,15 @@ inline Tone toneFromString(const std::string &fullLine, int lineno)
         auto slashPos = line.find('/');
         if (slashPos == std::string::npos)
         {
-            t.ratio_n = atoll(line.c_str());
-            t.ratio_d = 1;
+            t.ratio = atoll(line.c_str());
         }
         else
         {
-            t.ratio_n = atoll(line.substr(0, slashPos).c_str());
-            t.ratio_d = atoll(line.substr(slashPos + 1).c_str());
+            t.ratio.assign( atoll(line.substr(0, slashPos).c_str()),
+                            atoll(line.substr(slashPos + 1).c_str()) );
         }
 
-        if (t.ratio_n == 0 || t.ratio_d == 0)
+        if (t.ratio == 0U) // zero denominator throws boost::bad_rational
         {
             std::string s = "Invalid tone in SCL file.";
             if (lineno >= 0)
@@ -122,7 +121,7 @@ inline Tone toneFromString(const std::string &fullLine, int lineno)
         // 2^(cents/1200) = n/d
         // cents = 1200 * log(n/d) / log(2)
 
-        t.cents = 1200 * log(1.0 * t.ratio_n / t.ratio_d) / log(2.0);
+        t.cents = 1200 * log2(boost::rational_cast<double>(t.ratio));
     }
     t.floatValue = t.cents / 1200.0 + 1.0;
     return t;

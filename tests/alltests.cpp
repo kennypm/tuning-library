@@ -818,34 +818,30 @@ TEST_CASE("Tone API")
 
         auto t2 = Tunings::toneFromString("7/2");
         REQUIRE(t2.type == Tunings::Tone::kToneRatio);
-        REQUIRE(t2.ratio_d == 2);
-        REQUIRE(t2.ratio_n == 7);
+        REQUIRE(t2.ratio == boost::rational<uint32_t>(7,2));
         REQUIRE(t2.floatValue == Approx(log(7.0 / 2.0) / log(2.0) + 1.0).margin(1e-6));
 
         auto t3 = Tunings::toneFromString("3");
         REQUIRE(t3.type == Tunings::Tone::kToneRatio);
-        REQUIRE(t3.ratio_d == 1);
-        REQUIRE(t3.ratio_n == 3);
+        REQUIRE(t3.ratio == boost::rational<uint32_t>(3));
         REQUIRE(t3.floatValue == Approx(log(3.0 / 1.0) / log(2.0) + 1.0).margin(1e-6));
 
         auto t4 = Tunings::toneFromString("555/524 ! c# 138.75 Hz");
         REQUIRE(t4.type == Tunings::Tone::kToneRatio);
-        REQUIRE(t4.ratio_d == 524);
-        REQUIRE(t4.ratio_n == 555);
+        REQUIRE(t4.ratio == boost::rational<uint32_t>(555,524));
         REQUIRE(t4.floatValue == Approx(log(555.0 / 524.0) / log(2.0) + 1.0).margin(1e-6));
     }
 
     SECTION("Ridiculously Long Fraction Tones")
     {
         uint64_t top{3}, bottom{2};
-        for (auto q = 0; q < 18; ++q)
+        for (auto q = 0; q < 10; ++q) // reduced bc ratio type changed to uint32
         {
             auto frac = std::to_string(top) + "/" + std::to_string(bottom);
             INFO("Parsing " << frac << " at " << q);
             auto t = Tunings::toneFromString(frac);
             REQUIRE(t.type == Tunings::Tone::kToneRatio);
-            REQUIRE(t.ratio_n == top);
-            REQUIRE(t.ratio_d == bottom);
+            REQUIRE(t.ratio == boost::rational<uint32_t>(top, bottom));
             top = top * 10;
             bottom = bottom * 10;
         }

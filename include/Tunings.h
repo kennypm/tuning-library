@@ -41,6 +41,11 @@
 #include <memory>
 #include <array>
 
+<<<<<<< HEAD
+=======
+#include <boost/rational.hpp>
+
+>>>>>>> 31f87e2 (convert Tone to use boost::rational for internal representation)
 namespace Tunings
 {
 static constexpr double MIDI_0_FREQ = 8.17579891564371; // or 440.0 * pow( 2.0, - ( 69.0/12.0 ) )
@@ -61,13 +66,13 @@ struct Tone
 
     Type type;
     double cents;
-    int64_t ratio_d, ratio_n;
+    boost::rational<uint32_t> ratio; // SCL standard asks for 31 bits no negatives
     std::string stringRep;
     double floatValue; // cents / 1200 + 1.
 
     int lineno; // which line of the SCL does this tone appear on?
 
-    Tone() : type(kToneRatio), cents(0), ratio_d(1), ratio_n(1), stringRep("1/1"), floatValue(1.0)
+    Tone() : type(kToneRatio), cents(0), ratio(1), stringRep("1/1"), floatValue(1.0)
     {
     }
 };
