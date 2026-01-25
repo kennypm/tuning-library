@@ -40,6 +40,8 @@
 #include <iostream>
 #include <memory>
 #include <array>
+#include <cmath>
+#include <variant>
 
 <<<<<<< HEAD
 =======
@@ -50,6 +52,48 @@ namespace Tunings
 {
 static constexpr double MIDI_0_FREQ = 8.17579891564371; // or 440.0 * pow( 2.0, - ( 69.0/12.0 ) )
 
+typedef boost::rational<uint32_t> Rational;
+
+/**
+ * A Real is a convenient way to handle rational and irrational values precisely.
+ * This class is used internally; access is exposed through the Tuning class API.
+ * The two-integer precision of boost::rational is converted transparently to cents
+ * for the API calls expected to return a double.
+ */
+struct Real : public std::variant<double, Rational>
+{
+    template <class... Ts> struct overload : Ts...
+    {
+        using Ts::operator()...;
+    };
+    using std::variant<double, Rational>::variant;
+    using std::variant<double, Rational>::operator=;
+
+    operator double() const // implicit conversion of ratio to cents
+    {
+        return std::visit(
+            overload{
+                [](const double &r) { return r; },
+                [](const Rational &q)
+                {
+                    double ratioAsDouble = boost::rational_cast<double>(q);
+                    return 1200.0 * std::log2(ratioAsDouble);
+                },
+            },
+            *this);
+    }
+
+    operator Rational() const
+    {
+        return std::visit(
+            overload{
+                [](const double &r) { return Rational(0); },
+                [](const Rational &q) { return q; },
+            },
+            *this);
+    }
+};
+
 /**
  * A Tone is a single entry in an SCL file. It is expressed either in cents or in
  * a ratio, as described in the SCL documentation.
@@ -58,23 +102,13 @@ static constexpr double MIDI_0_FREQ = 8.17579891564371; // or 440.0 * pow( 2.0, 
  */
 struct Tone
 {
-    typedef enum Type
-    {
-        kToneCents, // An SCL representation like "133.0"
-        kToneRatio  // An SCL representation like "3/7"
-    } Type;
-
-    Type type;
-    double cents;
-    boost::rational<uint32_t> ratio; // SCL standard asks for 31 bits no negatives
+    Real value; // holds both rational and irrational (cents) values
     std::string stringRep;
     double floatValue; // cents / 1200 + 1.
 
     int lineno; // which line of the SCL does this tone appear on?
 
-    Tone() : type(kToneRatio), cents(0), ratio(1), stringRep("1/1"), floatValue(1.0)
-    {
-    }
+    Tone() : value(Rational(1)), stringRep("1/1"), floatValue(1.0) {}
 };
 
 /**

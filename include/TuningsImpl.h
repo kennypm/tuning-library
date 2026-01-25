@@ -93,24 +93,22 @@ inline Tone toneFromString(const std::string &fullLine, int lineno)
 
     if (line.find('.') != std::string::npos)
     {
-        t.type = Tone::kToneCents;
-        t.cents = locale_atof(line.c_str());
+        t.value = locale_atof(line.c_str());
     }
     else
     {
-        t.type = Tone::kToneRatio;
         auto slashPos = line.find('/');
         if (slashPos == std::string::npos)
         {
-            t.ratio = atoll(line.c_str());
+            t.value = Rational(atoll(line.c_str()));
         }
         else
         {
-            t.ratio.assign( atoll(line.substr(0, slashPos).c_str()),
-                            atoll(line.substr(slashPos + 1).c_str()) );
+            t.value = Rational(atoll(line.substr(0, slashPos).c_str()),
+                               atoll(line.substr(slashPos + 1).c_str()));
         }
 
-        if (t.ratio == 0U) // zero denominator throws boost::bad_rational
+        if (std::get<Rational>(t.value) == 0U) // 0 denominator throws bad_rational
         {
             std::string s = "Invalid tone in SCL file.";
             if (lineno >= 0)
@@ -120,10 +118,8 @@ inline Tone toneFromString(const std::string &fullLine, int lineno)
         }
         // 2^(cents/1200) = n/d
         // cents = 1200 * log(n/d) / log(2)
-
-        t.cents = 1200 * log2(boost::rational_cast<double>(t.ratio));
     }
-    t.floatValue = t.cents / 1200.0 + 1.0;
+    t.floatValue = t.value / 1200.0 + 1.0;
     return t;
 }
 
@@ -648,16 +644,15 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
         // accordingly.
         Scale newS = s;
         newS.count = s.count * kbmRotations;
-        auto backCents = s.tones.back().cents;
+        double backCents = s.tones.back().value;
         auto pushOff = backCents;
         for (int i = 1; i < kbmRotations; ++i)
         {
             for (const auto &t : s.tones)
             {
                 Tunings::Tone tCopy = t;
-                tCopy.type = Tone::kToneCents;
-                tCopy.cents += pushOff;
-                tCopy.floatValue = tCopy.cents / 1200.0 + 1;
+                tCopy.value = tCopy.value + pushOff;
+                tCopy.floatValue = tCopy.value / 1200.0 + 1;
 
                 newS.tones.push_back(tCopy);
             }
@@ -747,11 +742,11 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
             }
 
             // determine high and low pitches
-            double dt = s.tones[s.count - 1].cents;
+            double dt = s.tones[s.count - 1].value;
             pitch_low =
-                octave_down ? s.tones[low - 1].cents - dt : s.tones[low - 1].floatValue - 1.0;
+                octave_down ? s.tones[low - 1].value - dt : s.tones[low - 1].floatValue - 1.0;
             pitch_high =
-                octave_up ? s.tones[high - 1].cents + dt : s.tones[high - 1].floatValue - 1.0;
+                octave_up ? s.tones[high - 1].value + dt : s.tones[high - 1].floatValue - 1.0;
             tuningCenterPitchOffset = (pitch_high + pitch_low) / 2.f;
         }
         else
@@ -940,7 +935,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
                 std::cout << "PITCH: i=" << i << " n=" << i - 256 << " ds0=" << distanceFromScale0
                           << " dp0=" << distanceFromPitch0 << " r=" << rounds << " t=" << thisRound
                           << " p=" << pitches[i] << " t=" << s.tones[thisRound].floatValue
-                          << " c=" << s.tones[thisRound].cents << " dis=" << disable
+                          << " c=" << s.tones[thisRound].value << " dis=" << disable
                           << " tp=" << ptable[i] << " fr=" << ptable[i] * 8.175798915 << " tcpo="
                           << tuningCenterPitchOffset
 
@@ -1244,7 +1239,7 @@ inline double AbletonScale::centsForScalePosition(int scalePosition)
 {
     auto n = scale.tones.size();
     auto t = scale.tones[positive_mod(scalePosition, n)];
-    return t.cents + floor(1.0 * scalePosition / n) * scale.tones.back().cents;
+    return t.value + floor(1.0 * scalePosition / n) * scale.tones.back().value;
 }
 
 inline AbletonScale readASCLFile(std::string fname)
