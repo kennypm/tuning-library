@@ -978,6 +978,12 @@ inline double Tuning::retuningFromEqualInSemitonesForMidiNote(int mn) const
     return logScaledFrequencyForMidiNote(mn) * 12 - mn;
 }
 
+inline const Rational& Tuning::ratioForMidiNote(int mn) const
+{
+    auto mni = std::min(std::max(0, mn + 256), N - 1);
+    return rtable[mni];
+}
+
 inline int Tuning::scalePositionForMidiNote(int mn) const
 {
     auto mni = std::min(std::max(0, mn + 256), N - 1);

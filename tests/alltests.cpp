@@ -1415,6 +1415,32 @@ TEST_CASE("Loading Ableton scales")
     }
 }
 
+TEST_CASE("Rational API")
+{
+    SECTION("JI scale with unmapped keys")
+    {
+        auto s = Tunings::readSCLFile(testFile("6-exact.scl"));
+        auto k = Tunings::readKBMFile(testFile("6edo-unmapped.kbm"));
+        auto t = Tunings::Tuning(s, k);
+        REQUIRE(t.ratioForMidiNote(46) == Tunings::Rational(11, 24));
+        REQUIRE(t.ratioForMidiNote(47) == Tunings::Rational());
+        REQUIRE(t.ratioForMidiNote(70) == Tunings::Rational(11, 6));
+        REQUIRE(t.ratioForMidiNote(71) == Tunings::Rational());
+        REQUIRE(t.ratioForMidiNote(94) == Tunings::Rational(22, 3));
+        REQUIRE(t.ratioForMidiNote(95) == Tunings::Rational());
+    }
+
+    SECTION("Mixed tone types")
+    {
+        auto s = Tunings::readSCLFile(testFile("12-ET-P5.scl"));
+        auto t = Tunings::Tuning(s);
+        REQUIRE(t.ratioForMidiNote(66) == Tunings::Rational());
+        REQUIRE(t.ratioForMidiNote(67) == Tunings::Rational(3, 2));
+        REQUIRE(t.ratioForMidiNote(68) == Tunings::Rational());
+        REQUIRE(t.ratioForMidiNote(72) == Tunings::Rational(2));
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (getenv("LANG") != nullptr)

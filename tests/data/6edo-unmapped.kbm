@@ -1,0 +1,29 @@
+! 6edo-unmapped.kbm
+! Whole-tone scale mapping with unmapped notes in between
+! Size:
+12
+! First MIDI note to retune:
+0
+! Last MIDI note to retune:
+127
+! Middle note:
+60
+! Reference note:
+60
+! Reference frequency:
+256.0
+! Scale degree to consider as formal octave:
+6
+! Mapping:
+0
+x
+1
+x
+2
+x
+3
+x
+4
+x
+5
+x

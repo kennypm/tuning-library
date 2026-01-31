@@ -43,11 +43,8 @@
 #include <cmath>
 #include <variant>
 
-<<<<<<< HEAD
-=======
 #include <boost/rational.hpp>
 
->>>>>>> 31f87e2 (convert Tone to use boost::rational for internal representation)
 namespace Tunings
 {
 static constexpr double MIDI_0_FREQ = 8.17579891564371; // or 440.0 * pow( 2.0, - ( 69.0/12.0 ) )
@@ -390,6 +387,22 @@ class Tuning
     double retuningFromEqualInCentsForMidiNote(int mn) const;
     double retuningFromEqualInSemitonesForMidiNote(int mn) const;
 
+    /**
+     * ratioForMidiNote returns a Rational that treats the reference note as 1/1,
+     * so it can simply be multiplied by the reference frequency after evaluating
+     * the division n/d with boost::rational_cast.
+     *
+     * If you need your ratios in the same form as they are in the SCL file, you can
+     * ignore the reference note before constructing a Tuning, either in the KBM or
+     * after parsing:
+     *
+     * auto s = Tunings::readSCLFile( "./my-scale.scl" );
+     * auto k = Tunings::readKBMFile( "./my-mapping.kbm" );
+     * k.tuningConstantNote = k.middleNote;
+     * Tunings::Tuning t( s, k );
+     */
+    const Rational& ratioForMidiNote(int mn) const;
+
     int scalePositionForMidiNote(int mn) const;
     bool isMidiNoteMapped(int mn) const;
 
@@ -403,6 +416,7 @@ class Tuning
 
   private:
     std::array<double, N> ptable, lptable;
+    std::array<Rational, N> rtable;
     std::array<int, N> scalepositiontable;
     bool allowTuningCenterOnUnmapped{false};
 };
