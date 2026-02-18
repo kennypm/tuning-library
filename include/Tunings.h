@@ -47,6 +47,8 @@ namespace Tunings
 {
 static constexpr double MIDI_0_FREQ = 8.17579891564371; // or 440.0 * pow( 2.0, - ( 69.0/12.0 ) )
 
+typedef boost::rational<uint64_t> Rational;
+
 /**
  * A Tone is a single entry in an SCL file. It is expressed either in cents or in
  * a ratio, as described in the SCL documentation.
@@ -63,13 +65,13 @@ struct Tone
 
     Type type;
     double cents;
-    boost::rational<uint32_t> ratio; // SCL standard asks for 31 bits no negatives
+    Rational ratio;
     std::string stringRep;
     double floatValue; // cents / 1200 + 1.
 
     int lineno; // which line of the SCL does this tone appear on?
 
-    Tone() : type(kToneRatio), cents(0), ratio(1), stringRep("1/1"), floatValue(1.0)
+    Tone() : type(kToneRatio), cents(0), ratio(0), stringRep("1/1"), floatValue(1.0)
     {
     }
 };
@@ -358,9 +360,9 @@ class Tuning
      * so it can simply be multiplied by the reference frequency after evaluating
      * the division n/d with boost::rational_cast.
      *
-     * If you need your ratios in the same form as they are in the SCL file, you can
-     * ignore the reference note before constructing a Tuning, either in the KBM or
-     * after parsing:
+     * If you need your ratios in the same form they are in the SCL file, you can
+     * ignore the reference note before constructing a Tuning, either in the KBM
+     * file itself or after parsing:
      *
      * auto s = Tunings::readSCLFile( "./my-scale.scl" );
      * auto k = Tunings::readKBMFile( "./my-mapping.kbm" );

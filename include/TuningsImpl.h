@@ -790,6 +790,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
             pitches[i] = 1;
             lptable[i] = pitches[i] + pitchMod;
             ptable[i] = pow(2.0, lptable[i]);
+            rtable[i] = Rational(1);
 
             if (k.count > 0)
             {
@@ -934,6 +935,24 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
 
             lptable[i] = pitches[i] + pitchMod;
             ptable[i] = pow(2.0, pitches[i] + pitchMod);
+
+            if (disable || (s.tones[s.count - 1].type == Tone::kToneCents) ||
+                (s.tones[thisRound].type == Tone::kToneCents))
+            {
+                rtable[i] = Rational(0);
+            }
+            else
+            {
+                Rational q = s.tones[thisRound].ratio;
+                if (rounds > 0)
+                    for (int j = 0; j < rounds; j++)
+                        q *= s.tones[s.count - 1].ratio;
+                if (rounds < 0)
+                    for (int j = 0; j > rounds; j--)
+                        q /= s.tones[s.count - 1].ratio;
+                // need to implement here an adjustment for the reference note
+                rtable[i] = q;
+            }
 
 #if DEBUG_SCALES
             if (i > 296 && i < 340)
